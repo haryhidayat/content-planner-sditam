@@ -5,4 +5,4 @@
    di bawah ini. Selama masih kosong, aplikasi berjalan dalam
    MODE DEMO (data hanya tersimpan di HP/browser ini).
    ============================================================ */
-const GAS_URL = '';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxQnMrF0PtlNNynsGEak9VFLzR7_Tn5Pmp5Ade2kofHneOQM8p7zio5QSU64lSmznGV/exec';
