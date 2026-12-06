@@ -441,3 +441,13 @@ img { max-width: 100%; display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Status susulan, petunjuk tanggal lewat, credit ---------- */
+.chip.sus { background: #E8EEF9; color: #2F4F8F; }
+.past-hint {
+  display: flex; gap: 10px; align-items: flex-start; margin: -6px 0 18px; padding: 12px 14px; border-radius: 14px;
+  background: #E8EEF9; color: #2F4F8F; font-size: 13.5px; line-height: 1.45;
+}
+.past-hint .i { margin-top: 1px; }
+.credit { text-align: center; font-size: 12.5px; color: var(--muted); margin: 28px 0 0; }
+.credit a { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--primary-strong); text-decoration: none; padding: 6px 4px; }

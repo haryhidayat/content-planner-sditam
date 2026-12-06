@@ -142,7 +142,7 @@ const Demo = (() => {
     const mk = (o) => Object.assign({
       id: crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2), link_referensi: [], link_bahan: '',
       terlaksana: false, tgl_terlaksana: '', link_ig: '', link_tiktok: '', link_youtube: '',
-      pengingat_terkirim: false, dibuat_pada: now, diubah_pada: now
+      pengingat_terkirim: false, dibuat_pada: addDays(t, -10) + 'T08:00:00', diubah_pada: now
     }, o);
     const konten = [
       mk({ judul: 'Flyer Juara 1 Lomba Tahfidz Kecamatan', tanggal: addDays(t, -3), jam: '16:00', platform: ['IG', 'WA'], kategori: 'Prestasi Siswa', format: 'Flyer/Gambar', pj_id: 'PJ001', brief: 'Flyer ucapan selamat untuk Ananda juara 1 tahfidz. Foto siswa dengan piala, warna hijau sekolah, sertakan doa singkat.', terlaksana: true, tgl_terlaksana: now, link_ig: 'https://www.instagram.com/p/contoh1/' }),

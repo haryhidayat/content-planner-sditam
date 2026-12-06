@@ -47,11 +47,17 @@ function plats(arr) {
 function statusOf(k) {
   if (k.terlaksana) return 'done';
   const dt = new Date(k.tanggal + 'T' + (k.jam || '23:59'));
-  if (dt < new Date()) return 'late';
+  if (dt < new Date()) {
+    // Dicatat SETELAH jadwal tayang lewat = konten susulan, tidak dihitung terlambat
+    const dibuat = k.dibuat_pada ? new Date(k.dibuat_pada) : null;
+    if (dibuat && !isNaN(dibuat) && dibuat >= dt) return 'susulan';
+    return 'late';
+  }
   if (k.tanggal === todayStr()) return 'today';
   return 'upcoming';
 }
-const STATUS_LBL = { done: ['Terlaksana', 'ok'], late: ['Terlambat', 'late'], today: ['Hari ini', ''], upcoming: ['Mendatang', ''] };
+const STATUS_LBL = { done: ['Terlaksana', 'ok'], late: ['Terlambat', 'late'], susulan: ['Susulan', 'sus'], today: ['Hari ini', ''], upcoming: ['Mendatang', ''] };
+const CREDIT = `<p class="credit">Developed by <a href="https://www.instagram.com/haryhidayat" target="_blank" rel="noopener">${icon('ig', 14)}@haryhidayat</a></p>`;
 function dateLabel(s) {
   const t = todayStr();
   if (s === t) return 'Hari ini';
@@ -281,7 +287,7 @@ function renderMain(silent) {
   $$('.nav-item').forEach(a => a.classList.toggle('active', a.dataset.route === r));
   if (!S.loaded) { v.innerHTML = S.loadError ? viewLoadError() : viewSkeleton(); v.dataset.ready = '1'; return; }
   const html = r === 'kalender' ? viewKalender() : r === 'statistik' ? viewStatistik() : r === 'pengaturan' ? viewPengaturan() : viewBeranda();
-  v.innerHTML = html;
+  v.innerHTML = html + CREDIT;
   v.dataset.ready = '1';
   if (!silent) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }
   if (r === 'kalender') mountKalender(silent);
@@ -318,7 +324,7 @@ function cardHTML(k, { showDate = false } = {}) {
       <span class="card-time">${icon('clock', 14)}${showDate ? esc(dateLabel(k.tanggal)) + ' · ' : ''}${esc(k.jam)}</span>
     </div>
     <p class="card-brief">${esc(k.brief)}</p>
-    <div class="card-foot">${avatar(t)}${plats(k.platform)}<span class="chip">${esc(k.format)}</span>${st === 'late' ? `<span class="chip late">Terlambat</span>` : ''}</div>
+    <div class="card-foot">${avatar(t)}${plats(k.platform)}<span class="chip">${esc(k.format)}</span>${st === 'late' ? `<span class="chip late">Terlambat</span>` : st === 'susulan' ? `<span class="chip sus">Susulan</span>` : ''}</div>
     ${check}
   </div>`;
 }
@@ -418,7 +424,7 @@ function dayListHTML() {
       <button class="tl-card" style="background:${esc(c.warna)}" data-open="${esc(k.id)}">
         <div class="t">${icon(c.ikon, 20)}<span>${esc(k.judul)}</span></div>
         <div class="b">${esc(k.brief)}</div>
-        <div class="f">${avatar(timOf(k.pj_id))}${plats(k.platform)}${st === 'done' || st === 'late' ? `<span class="chip ${cls}">${st === 'done' ? icon('check', 14) : ''}${lbl}</span>` : `<span class="chip">${esc(k.format)}</span>`}</div>
+        <div class="f">${avatar(timOf(k.pj_id))}${plats(k.platform)}${st === 'done' || st === 'late' || st === 'susulan' ? `<span class="chip ${cls}">${st === 'done' ? icon('check', 14) : ''}${lbl}</span>` : `<span class="chip">${esc(k.format)}</span>`}</div>
       </button></div>`;
   }).join('')}</div>` : emptyBox('calendar', 'Belum ada konten', d > max ? 'Tanggal ini di luar rentang perencanaan (± 2 bulan).' : 'Tidak ada jadwal di tanggal ini.');
   return `<div class="day-head"><h3>${esc(fmtDate(d, 'long'))}</h3>${addBtn}</div>${body}`;
@@ -592,7 +598,7 @@ function viewPengaturan() {
       <button class="btn ghost block" data-act="change-pin">${icon('lock', 18)} Ganti PIN</button>
       <div class="row2" style="margin-top:10px"><button class="btn soft" data-act="reload">${icon('refresh', 18)} Muat Ulang</button>
       ${API.DEMO ? `<button class="btn danger" data-act="reset-demo">${icon('trash', 18)} Reset Demo</button>` : `<span></span>`}</div></section>
-    <p class="muted small" style="text-align:center">Konten Planner · ${esc(st.namaSekolah)}</p>`;
+    <p class="muted small" style="text-align:center;margin-bottom:0">Konten Planner · ${esc(st.namaSekolah)}</p>`;
 }
 async function unlockSettings() {
   try { await requirePin('Masukkan PIN untuk membuka Pengaturan'); renderMain(true); }
@@ -814,6 +820,7 @@ function viewForm(route) {
         <div class="field" data-f="tanggal"><label class="label" for="fTanggal">Tanggal tayang</label><input class="input" type="date" id="fTanggal" value="${esc(k.tanggal)}" max="${max}"></div>
         <div class="field" data-f="jam"><label class="label" for="fJam">Jam tayang</label><input class="input" type="time" id="fJam" value="${esc(k.jam)}"></div>
       </div>
+      <div class="past-hint" id="pastHint" ${isNew && k.tanggal < todayStr() ? '' : 'hidden'}>${icon('clock', 18)}<span>Tanggal sudah lewat — konten dicatat sebagai <b>susulan</b> dan <b>tidak dihitung terlambat</b>. Setelah disimpan, langsung centang terlaksana.</span></div>
       <div class="field" data-f="platform"><div class="label">Platform <span class="opt">bisa lebih dari satu</span></div>
         <div class="chips">${APP_CONST.PLATFORMS.map(p => `<button type="button" class="opt-chip" data-pick="platform" data-v="${p.key}" aria-pressed="${k.platform.includes(p.key)}">${icon(p.icon)}${p.label}</button>`).join('')}</div></div>
       <div class="field" data-f="kategori"><div class="label">Kategori</div>
@@ -865,7 +872,7 @@ async function saveForm() {
   const idx = S.data.konten.findIndex(x => x.id === k.id);
   const before = idx >= 0 ? clone(S.data.konten[idx]) : null;
   // optimistic
-  const merged = Object.assign({}, before || { terlaksana: false, link_ig: '', link_tiktok: '', link_youtube: '' }, payload);
+  const merged = Object.assign({}, before || { terlaksana: false, link_ig: '', link_tiktok: '', link_youtube: '', dibuat_pada: new Date().toISOString() }, payload);
   if (idx >= 0) S.data.konten[idx] = merged; else S.data.konten.push(merged);
   saveCache();
   S.calSel = k.tanggal;
@@ -1076,6 +1083,10 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'q') { S.filters.q = e.target.value; updateResults(); }
+  if (e.target.id === 'fTanggal' || e.target.id === 'fJam') {
+    const h = $('#pastHint');
+    if (h && S.form && S.form._new) { const d = $('#fTanggal').value, j = $('#fJam').value || '23:59'; h.hidden = !(d && new Date(d + 'T' + j) < new Date()); }
+  }
   if (e.target.id === 'fBrief') { const c = $('#briefCount'); if (c) c.textContent = e.target.value.length + '/2000'; }
   const fe = e.target.closest && e.target.closest('#kForm .field.err');
   if (fe) { fe.classList.remove('err'); fe.querySelector('.err-msg')?.remove(); }
