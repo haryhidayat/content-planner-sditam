@@ -90,6 +90,25 @@ Repository `content-planner-sditam` sudah berisi frontend lengkap dengan `index.
 
 ---
 
+## ✏️ Mengubah Jadwal Langsung dari Spreadsheet
+
+Buka spreadsheet **🗃️ Database**, lalu sheet **Konten**. Kolom yang boleh diubah:
+
+| Kolom | Isi | Contoh yang diterima |
+|---|---|---|
+| **C · tanggal** | Tanggal tayang | `2026-12-08`, `08/12/2026`, `8-12-26` (hari/bulan/tahun) |
+| **D · jam** | Jam tayang | `09:00`, `9.00` |
+| **L · terlaksana** | Status | `TRUE` = sudah, `FALSE` = belum |
+| **M · tgl_terlaksana** | Tanggal benar-benar tayang | `08/12/2026` atau `08/12/2026 14:30` |
+| **R · dibuat_pada** | Waktu konten dicatat | `2026-12-01T08:00:00+07:00` |
+
+- Perubahan muncul di aplikasi **paling lambat ± 1 menit** (tekan *Muat Ulang* di Pengaturan atau buka ulang aplikasi).
+- **Konten terlewat agar tidak terlambat:** pindahkan **tanggal (C)** ke hari ini atau ke depan. Statusnya otomatis kembali normal, dan **pengingat email H-1 akan dikirim lagi** untuk tanggal baru.
+- **Konten sudah tayang tapi lupa dicentang:** isi **L = `TRUE`** dan **M = tanggal tayang sebenarnya**. Tempel juga link hasilnya di kolom **N/O/P** (IG/TikTok/YouTube).
+- **Jadikan "Susulan" (bukan terlambat):** isi **R · dibuat_pada** dengan waktu **setelah** jadwal tayang.
+- Jangan mengubah kolom **A · id**.
+- Mengubah lewat aplikasi (tombol ✏️ di detail konten) tetap cara paling aman.
+
 ## 🧪 Uji Cepat
 
 | Uji | Hasil yang benar |

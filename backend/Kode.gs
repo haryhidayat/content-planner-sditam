@@ -117,15 +117,39 @@ function getAdmin_(pin) {
   };
 }
 
+/** Terima tanggal yang diketik manual di spreadsheet: 2026-12-8, 08/12/2026, 8-12-26 → 2026-12-08 */
+function normTanggal_(v) {
+  const s = String(v || '').trim();
+  let m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+  if (m) return m[1] + '-' + pad2_(m[2]) + '-' + pad2_(m[3]);
+  m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);        // format Indonesia: hari/bulan/tahun
+  if (m) return (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + pad2_(m[2]) + '-' + pad2_(m[1]);
+  return s;
+}
+/** 9:00, 09.00, 9.5 → 09:00 */
+function normJam_(v) {
+  const m = String(v || '').trim().match(/^(\d{1,2})[:.](\d{1,2})/);
+  return m ? pad2_(m[1]) + ':' + pad2_(m[2]) : String(v || '').trim();
+}
+/** Tanggal terlaksana: ISO dibiarkan; 08/12/2026 [14:30] → ISO WIB */
+function normWaktu_(v) {
+  const s = String(v || '').trim();
+  if (!s || /^\d{4}-\d{2}-\d{2}T/.test(s)) return s;
+  const d = normTanggal_(s);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return s;
+  const t = s.match(/(\d{1,2})[:.](\d{2})\s*$/);
+  return d + 'T' + (t ? pad2_(t[1]) + ':' + t[2] : '12:00') + ':00+07:00';
+}
+
 function rowToKonten_(k) {
   return {
-    id: k.id, judul: k.judul, tanggal: k.tanggal, jam: k.jam,
+    id: k.id, judul: k.judul, tanggal: normTanggal_(k.tanggal), jam: normJam_(k.jam),
     platform: String(k.platform || '').split(',').map(s => s.trim()).filter(Boolean),
     kategori: k.kategori, format: k.format, pj_id: k.pj_id, brief: k.brief,
     link_referensi: String(k.link_referensi || '').split(/\n+/).map(s => s.trim()).filter(Boolean),
-    link_bahan: k.link_bahan, terlaksana: isTrue_(k.terlaksana), tgl_terlaksana: k.tgl_terlaksana,
+    link_bahan: k.link_bahan, terlaksana: isTrue_(k.terlaksana), tgl_terlaksana: normWaktu_(k.tgl_terlaksana),
     link_ig: k.link_ig, link_tiktok: k.link_tiktok, link_youtube: k.link_youtube,
-    pengingat_terkirim: isTrue_(k.pengingat_terkirim), dibuat_pada: k.dibuat_pada, diubah_pada: k.diubah_pada
+    pengingat_terkirim: isTrue_(k.pengingat_terkirim) || /^\d{4}-\d{2}-\d{2}$/.test(String(k.pengingat_terkirim || '').trim()), dibuat_pada: k.dibuat_pada, diubah_pada: k.diubah_pada
   };
 }
 
@@ -382,14 +406,16 @@ function kirimPengingatHarian() {
     vals.forEach((row, i) => {
       const o = {}; HEADERS.Konten.forEach((h, j) => { o[h] = row[j]; });
       const k = rowToKonten_(o);
-      if (k.tanggal !== besok || k.terlaksana || k.pengingat_terkirim) return;
+      const sudah = String(o.pengingat_terkirim || '').trim();
+      // nilai kolom = tanggal yang sudah diingatkan; bila tanggal diubah di sheet, pengingat dikirim lagi
+      if (k.tanggal !== besok || k.terlaksana || sudah === k.tanggal || sudah.toUpperCase() === 'TRUE') return;
       const pj = tim[k.pj_id];
       const email = pj ? String(pj.email || '').trim() : '';
       if (!email || /@contoh\.invalid$/i.test(email)) return;   // email placeholder dilewati
       if (MailApp.getRemainingDailyQuota() < 1) return;
       try {
         MailApp.sendEmail({ to: email, subject: '[Pengingat] Konten besok: ' + k.judul + ' — ' + k.jam + ' WIB', htmlBody: emailHtml_(k, pj.nama), name: CONFIG.APP_NAME });
-        sh.getRange(i + 2, col).setValue('TRUE');
+        sh.getRange(i + 2, col).setValue(k.tanggal);
         terkirim++;
       } catch (e) { Logger.log('Gagal kirim ke ' + email + ': ' + e.message); }
     });
