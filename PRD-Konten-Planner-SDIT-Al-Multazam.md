@@ -11,6 +11,8 @@
 | Tanggal | 6 Desember 2026 |
 | Zona Waktu Aplikasi | Asia/Jakarta (WIB) |
 
+> **Catatan revisi implementasi (v1.1):** arsitektur dibangun sebagai **frontend terpisah di GitHub Pages + Google Apps Script sebagai REST API JSON** (`doGet`/`doPost` + `fetch`), bukan HtmlService/`google.script.run`. Logo disimpan sebagai gambar kecil di sheet `Pengaturan` (`LOGO_DATA`) dan diarsipkan ke Drive. Grafik statistik dibuat dengan HTML/CSS ringan (tanpa Chart.js). Email tim hanya dikirim ke browser setelah PIN dimasukkan.
+
 ---
 
 ## 1. Judul & Ringkasan Eksekutif
