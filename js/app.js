@@ -287,7 +287,7 @@ function renderMain(silent) {
   $$('.nav-item').forEach(a => a.classList.toggle('active', a.dataset.route === r));
   if (!S.loaded) { v.innerHTML = S.loadError ? viewLoadError() : viewSkeleton(); v.dataset.ready = '1'; return; }
   const html = r === 'kalender' ? viewKalender() : r === 'statistik' ? viewStatistik() : r === 'pengaturan' ? viewPengaturan() : viewBeranda();
-  v.innerHTML = html + CREDIT;
+  v.innerHTML = html + (r === 'pengaturan' ? CREDIT : '');
   v.dataset.ready = '1';
   if (!silent) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }
   if (r === 'kalender') mountKalender(silent);
