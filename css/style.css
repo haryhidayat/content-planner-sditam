@@ -164,7 +164,7 @@ img { max-width: 100%; display: block; }
 
 .check-btn {
   width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none;
-  border: 2px dashed #B9CBBF; color: transparent; background: #fff; transition: transform .2s var(--ease), background .25s, border-color .25s, color .25s;
+  border: 2px dashed #B3C2B8; color: #B3C2B8; background: #F7F9F8; transition: transform .2s var(--ease), background .25s, border-color .25s, color .25s;
 }
 .check-btn:active { transform: scale(.88); }
 .check-btn.on { border: 2px solid var(--primary); background: var(--primary); color: #fff; animation: pop .35s var(--ease); }
@@ -451,3 +451,6 @@ img { max-width: 100%; display: block; }
 .past-hint .i { margin-top: 1px; }
 .credit { text-align: center; font-size: 12.5px; color: var(--muted); margin: 28px 0 0; }
 .credit a { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--primary-strong); text-decoration: none; padding: 6px 4px; }
+
+.count.warn { background: var(--accent-soft); color: var(--accent-text); }
+.check-btn:not(.on):hover { border-color: var(--primary); color: var(--primary); }

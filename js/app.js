@@ -10,7 +10,7 @@ const S = {
   loadError: '',
   viewOnly: new URLSearchParams(location.search).get('mode') === 'view',
   base: 'beranda',            // halaman utama aktif (di belakang layer)
-  homeTab: '2pekan',
+  homeTab: 'belum',
   calSel: todayStr(),
   statPeriod: 'bulan',
   pin: sessionStorage.getItem('kp_pin') || '',
@@ -338,28 +338,22 @@ function viewBeranda() {
   const done = bulanIni.filter(k => k.terlaksana).length, total = bulanIni.length;
   const pct = total ? Math.round(done / total * 100) : 0;
   const SEG = 8, segs = Array.from({ length: SEG }, (_, i) => Math.max(0, Math.min(1, pct / 100 * SEG - i)));
-  const range = Number(st.rentangDashboard || 14);
-  const late = S.data.konten.filter(k => statusOf(k) === 'late');
-  const today = S.data.konten.filter(k => k.tanggal === t);
-  const tabs = [['hariini', 'Hari Ini', today.length, 'soft'], ['2pekan', '2 Pekan', 0, ''], ['terlambat', 'Terlambat', late.length, '']];
-
+  const belum = bulanIni.filter(k => !k.terlaksana);
+  const sudah = bulanIni.filter(k => k.terlaksana);
+  const tabs = [['belum', 'Belum', belum.length, 'warn'], ['sudah', 'Sudah', sudah.length, 'soft'], ['semua', 'Semua', bulanIni.length, 'soft']];
+  const pilih = S.homeTab === 'sudah' ? sudah : S.homeTab === 'semua' ? bulanIni : belum;
+  const kosong = {
+    belum: ['check', 'Alhamdulillah, semua sudah terlaksana', 'Tidak ada konten bulan ini yang belum dikerjakan.'],
+    sudah: ['inbox', 'Belum ada yang terlaksana', 'Centang konten yang sudah tayang agar muncul di sini.'],
+    semua: ['calendar', 'Belum ada konten bulan ini', 'Ketuk tombol + untuk menambah konten.']
+  }[S.homeTab] || [];
   let list = '';
-  if (S.homeTab === 'hariini') {
-    list = today.length ? `<div class="list">${sortKonten(today).map(k => cardHTML(k)).join('')}</div>`
-      : emptyBox('inbox', 'Tidak ada konten hari ini', 'Waktunya menyiapkan konten berikutnya.');
-  } else if (S.homeTab === 'terlambat') {
-    list = late.length ? `<div class="list">${sortKonten(late, -1).map(k => cardHTML(k, { showDate: true })).join('')}</div>`
-      : emptyBox('check', 'Alhamdulillah, tidak ada yang terlambat', 'Semua konten berjalan sesuai jadwal.');
-  } else {
-    const end = addDays(t, range);
-    const items = sortKonten(S.data.konten.filter(k => k.tanggal >= t && k.tanggal <= end));
-    if (!items.length) list = emptyBox('calendar', 'Belum ada rencana 2 pekan ke depan', 'Ketuk tombol + untuk menambah konten.');
-    else {
-      const groups = {};
-      items.forEach(k => (groups[k.tanggal] = groups[k.tanggal] || []).push(k));
-      list = Object.keys(groups).map(d => `<div class="section-h">${esc(dateLabel(d))} <span class="muted small">· ${groups[d].length} konten</span></div>
-        <div class="list">${groups[d].map(k => cardHTML(k)).join('')}</div>`).join('');
-    }
+  if (!pilih.length) list = emptyBox(...kosong);
+  else {
+    const groups = {};
+    sortKonten(pilih.slice()).forEach(k => (groups[k.tanggal] = groups[k.tanggal] || []).push(k));
+    list = Object.keys(groups).map(d => `<div class="section-h">${esc(dateLabel(d))} <span class="muted small">· ${groups[d].length} konten</span></div>
+      <div class="list">${groups[d].map(k => cardHTML(k)).join('')}</div>`).join('');
   }
 
   return `<header class="topbar">
@@ -373,7 +367,7 @@ function viewBeranda() {
       <div class="segments">${segs.map(s => `<span><i data-sx="${s}"></i></span>`).join('')}</div>
       <div class="progress-meta"><span>${done}/${total} Konten terlaksana</span><b>${pct}%</b></div>
     </section>
-    <div class="tabs" role="tablist">${tabs.map(([k, l, n, c]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${S.homeTab === k}">${l}${n ? ` <span class="count ${c}">${n}</span>` : ''}</button>`).join('')}</div>
+    <div class="tabs" role="tablist" aria-label="Konten bulan ini">${tabs.map(([k, l, n, c]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${S.homeTab === k}">${l} <span class="count ${c}">${n}</span></button>`).join('')}</div>
     <div id="homeList">${list}</div>`;
 }
 
