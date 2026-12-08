@@ -40,7 +40,7 @@ const Rules = {
     if (!k.platform || !k.platform.length) e.platform = 'Pilih minimal satu platform';
     if (!k.kategori) e.kategori = 'Pilih kategori';
     if (!k.format) e.format = 'Pilih format';
-    if (!k.pj_id) e.pj_id = 'Pilih penanggung jawab';
+    if (!String(k.pj_id || '').split(',').filter(Boolean).length) e.pj_id = 'Pilih minimal satu penanggung jawab';
     if (!String(k.brief || '').trim()) e.brief = 'Brief wajib diisi';
     else if (k.brief.length > 2000) e.brief = 'Maksimal 2.000 karakter';
     (k.link_referensi || []).forEach(l => { if (l && !Rules.isUrl(l)) e.link_referensi = 'Link harus diawali http:// atau https://'; });
@@ -149,7 +149,7 @@ const Demo = (() => {
       mk({ judul: 'Reels Kegiatan Market Day Kelas 4', tanggal: addDays(t, -1), jam: '19:00', platform: ['IG', 'TikTok'], kategori: 'Kegiatan Sekolah', format: 'Video/Reels', pj_id: 'PJ002', brief: 'Video 30–45 detik suasana market day, highlight siswa berjualan & testimoni guru. Musik ceria.', link_referensi: ['https://www.instagram.com/explore/'] }),
       mk({ judul: 'Hadits Pekan Ini: Senyum adalah Sedekah', tanggal: t, jam: '06:30', platform: ['IG', 'WA'], kategori: 'Islami/Hadits', format: 'Carousel', pj_id: 'PJ003', brief: 'Carousel 3 slide: teks hadits Arab, terjemahan, dan aplikasi untuk anak SD. Desain lembut.' }),
       mk({ judul: 'Broadcast Pengingat Libur Semester', tanggal: t, jam: '15:00', platform: ['WA'], kategori: 'Pengumuman', format: 'Teks/Broadcast', pj_id: 'PJ004', brief: 'Pesan singkat untuk grup wali murid: tanggal libur, jadwal masuk kembali, dan pengambilan rapor.' }),
-      mk({ judul: 'Info PPDB Gelombang 2', tanggal: addDays(t, 2), jam: '09:00', platform: ['IG', 'TikTok', 'YouTube'], kategori: 'Info PPDB', format: 'Video/Reels', pj_id: 'PJ005', brief: 'Video promosi PPDB: keunggulan program tahfidz, fasilitas, dan link pendaftaran. Durasi 60 detik.', link_referensi: ['https://www.youtube.com/'], link_bahan: 'https://drive.google.com/' }),
+      mk({ judul: 'Info PPDB Gelombang 2', tanggal: addDays(t, 2), jam: '09:00', platform: ['IG', 'TikTok', 'YouTube'], kategori: 'Info PPDB', format: 'Video/Reels', pj_id: 'PJ005,PJ001,PJ002', brief: 'Video promosi PPDB: keunggulan program tahfidz, fasilitas, dan link pendaftaran. Durasi 60 detik.', link_referensi: ['https://www.youtube.com/'], link_bahan: 'https://drive.google.com/' }),
       mk({ judul: 'Tips Parenting: Membiasakan Anak Shalat', tanggal: addDays(t, 4), jam: '19:30', platform: ['IG'], kategori: 'Parenting', format: 'Carousel', pj_id: 'PJ006', brief: '5 tips praktis untuk orang tua membiasakan anak shalat tepat waktu. Gaya ilustrasi.' }),
       mk({ judul: 'Edukasi: Cara Cuci Tangan yang Benar', tanggal: addDays(t, 7), jam: '10:00', platform: ['TikTok', 'IG'], kategori: 'Edukasi', format: 'Video/Reels', pj_id: 'PJ007', brief: 'Video siswa kelas 1 memperagakan 6 langkah cuci tangan. Teks besar di layar.' }),
       mk({ judul: 'Peringatan Hari Ibu', tanggal: addDays(t, 11), jam: '07:00', platform: ['IG', 'WA'], kategori: 'Hari Besar Islam/Nasional', format: 'Flyer/Gambar', pj_id: 'PJ008', brief: 'Flyer ucapan Hari Ibu dengan kutipan ayat tentang berbakti kepada ibu.' }),

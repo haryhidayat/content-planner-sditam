@@ -98,6 +98,7 @@ Buka spreadsheet **🗃️ Database**, lalu sheet **Konten**. Kolom yang boleh d
 |---|---|---|
 | **C · tanggal** | Tanggal tayang | `2026-12-08`, `08/12/2026`, `8-12-26` (hari/bulan/tahun) |
 | **D · jam** | Jam tayang | `09:00`, `9.00` |
+| **H · pj_id** | Penanggung jawab (boleh lebih dari satu) | `PJ001` atau `PJ001,PJ004` (ID dari sheet Tim, pisahkan koma) |
 | **L · terlaksana** | Status | `TRUE` = sudah, `FALSE` = belum |
 | **M · tgl_terlaksana** | Tanggal benar-benar tayang | `08/12/2026` atau `08/12/2026 14:30` |
 | **R · dibuat_pada** | Waktu konten dicatat | `2026-12-01T08:00:00+07:00` |

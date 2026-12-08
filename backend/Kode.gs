@@ -172,7 +172,9 @@ function saveKonten_(d) {
     id: String(d.id || '').trim(),
     judul: str_(d.judul, 120), tanggal: String(d.tanggal || ''), jam: String(d.jam || ''),
     platform: Array.isArray(d.platform) ? d.platform.filter(p => PLATFORMS.indexOf(p) >= 0) : [],
-    kategori: str_(d.kategori, 60), format: String(d.format || ''), pj_id: String(d.pj_id || ''),
+    kategori: str_(d.kategori, 60), format: String(d.format || ''),
+    // satu konten bisa dikerjakan bersama: ID dipisah koma, mis. "PJ001,PJ003"
+    pj_id: (Array.isArray(d.pj_id) ? d.pj_id : String(d.pj_id || '').split(',')).map(s => String(s).trim()).filter((s, i, a) => s && a.indexOf(s) === i).join(','),
     brief: str_(d.brief, 2000),
     link_referensi: (Array.isArray(d.link_referensi) ? d.link_referensi : []).map(s => String(s).trim()).filter(Boolean).slice(0, 8),
     link_bahan: String(d.link_bahan || '').trim()
@@ -188,7 +190,9 @@ function saveKonten_(d) {
   if (!k.kategori) throw new Error('Pilih kategori');
   if (FORMATS.indexOf(k.format) < 0) throw new Error('Format tidak valid');
   if (!k.brief) throw new Error('Brief wajib diisi');
-  if (!readTable_(CONFIG.SHEET.tim).some(t => t.id === k.pj_id)) throw new Error('Penanggung jawab tidak ditemukan');
+  if (!k.pj_id) throw new Error('Pilih minimal satu penanggung jawab');
+  const timIds = readTable_(CONFIG.SHEET.tim).map(t => t.id);
+  k.pj_id.split(',').forEach(id => { if (timIds.indexOf(id) < 0) throw new Error('Penanggung jawab tidak ditemukan: ' + id); });
   k.link_referensi.forEach(u => { if (!isUrl_(u)) throw new Error('Link referensi harus diawali https://'); });
   if (k.link_bahan && !isUrl_(k.link_bahan)) throw new Error('Link bahan harus diawali https://');
 
@@ -409,21 +413,25 @@ function kirimPengingatHarian() {
       const sudah = String(o.pengingat_terkirim || '').trim();
       // nilai kolom = tanggal yang sudah diingatkan; bila tanggal diubah di sheet, pengingat dikirim lagi
       if (k.tanggal !== besok || k.terlaksana || sudah === k.tanggal || sudah.toUpperCase() === 'TRUE') return;
-      const pj = tim[k.pj_id];
-      const email = pj ? String(pj.email || '').trim() : '';
-      if (!email || /@contoh\.invalid$/i.test(email)) return;   // email placeholder dilewati
-      if (MailApp.getRemainingDailyQuota() < 1) return;
-      try {
-        MailApp.sendEmail({ to: email, subject: '[Pengingat] Konten besok: ' + k.judul + ' — ' + k.jam + ' WIB', htmlBody: emailHtml_(k, pj.nama), name: CONFIG.APP_NAME });
-        sh.getRange(i + 2, col).setValue(k.tanggal);
-        terkirim++;
-      } catch (e) { Logger.log('Gagal kirim ke ' + email + ': ' + e.message); }
+      const pjs = String(k.pj_id || '').split(',').map(id => tim[id.trim()]).filter(Boolean);
+      const semua = pjs.map(p => p.nama).join(', ');
+      let kirim = 0;
+      pjs.forEach(pj => {                                         // kirim ke SETIAP penanggung jawab
+        const email = String(pj.email || '').trim();
+        if (!email || /@contoh\.invalid$/i.test(email)) return;   // email placeholder dilewati
+        if (MailApp.getRemainingDailyQuota() < 1) return;
+        try {
+          MailApp.sendEmail({ to: email, subject: '[Pengingat] Konten besok: ' + k.judul + ' — ' + k.jam + ' WIB', htmlBody: emailHtml_(k, pj.nama, semua), name: CONFIG.APP_NAME });
+          kirim++;
+        } catch (e) { Logger.log('Gagal kirim ke ' + email + ': ' + e.message); }
+      });
+      if (kirim) { sh.getRange(i + 2, col).setValue(k.tanggal); terkirim += kirim; }
     });
     if (terkirim) { log_('PENGINGAT', '', terkirim + ' email terkirim'); invalidate_(); }
   });
 }
 
-function emailHtml_(k, nama) {
+function emailHtml_(k, nama, semuaPj) {
   const set = readSettings_();
   const url = set.APP_URL || '';
   const e = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -437,6 +445,7 @@ function emailHtml_(k, nama) {
     <table style="width:100%;margin:16px 0;font-size:14px;border-collapse:collapse">
       <tr><td style="padding:6px 0;color:#5F6F67;width:120px">Tanggal</td><td><b>${e(tgl)}</b></td></tr>
       <tr><td style="padding:6px 0;color:#5F6F67">Jam</td><td><b>${e(k.jam)} WIB</b></td></tr>
+      ${semuaPj ? `<tr><td style="padding:6px 0;color:#5F6F67">Tim</td><td>${e(semuaPj)}</td></tr>` : ''}
       <tr><td style="padding:6px 0;color:#5F6F67">Platform</td><td>${e((k.platform || []).join(', '))}</td></tr>
       <tr><td style="padding:6px 0;color:#5F6F67">Kategori</td><td>${e(k.kategori)}</td></tr>
       <tr><td style="padding:6px 0;color:#5F6F67">Format</td><td>${e(k.format)}</td></tr></table>

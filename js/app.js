@@ -40,6 +40,13 @@ function shortUrl(u) { try { const x = new URL(u); return x.hostname.replace(/^w
 
 function cat(name) { return S.data.kategori.find(c => c.nama === name) || { nama: name || '-', warna: '#EEF2EF', ikon: 'tag' }; }
 function timOf(id) { return S.data.tim.find(t => t.id === id) || { id, nama: '(Tidak diketahui)', warna: '#9AA8A0' }; }
+/** Daftar ID penanggung jawab (satu konten bisa dikerjakan bersama) */
+function pjIds(k) { return String((k && k.pj_id) || '').split(',').map(s => s.trim()).filter(Boolean); }
+function pjNames(k) { return pjIds(k).map(id => timOf(id).nama).join(', '); }
+function avatars(k, max = 3) {
+  const ids = pjIds(k), more = ids.length - max;
+  return `<span class="avs" title="${esc(pjNames(k))}">${ids.slice(0, max).map(id => avatar(timOf(id))).join('')}${more > 0 ? `<span class="avatar more">+${more}</span>` : ''}</span>`;
+}
 function avatar(t, cls = '') { return `<span class="avatar ${cls}" style="background:${esc(t.warna)}" title="${esc(t.nama)}">${esc(initials(t.nama))}</span>`; }
 function plats(arr) {
   return `<span class="plats">${(arr || []).map(p => { const P = APP_CONST.PLATFORMS.find(x => x.key === p); return P ? `<span class="plat ${P.key}" title="${P.label}">${icon(P.icon)}</span>` : ''; }).join('')}</span>`;
@@ -313,7 +320,7 @@ function emptyBox(ic, title, text, btn = '') { return `<div class="empty"><div c
 
 /* ---------- Kartu konten ---------- */
 function cardHTML(k, { showDate = false } = {}) {
-  const c = cat(k.kategori), t = timOf(k.pj_id), st = statusOf(k);
+  const c = cat(k.kategori), st = statusOf(k);
   const check = S.viewOnly
     ? (k.terlaksana ? `<span class="check-btn on" aria-label="Terlaksana">${icon('check', 20)}</span>` : '')
     : `<button class="check-btn ${k.terlaksana ? 'on' : ''}" data-check="${esc(k.id)}" aria-pressed="${k.terlaksana}" aria-label="${k.terlaksana ? 'Batalkan terlaksana' : 'Tandai terlaksana'}">${icon('check', 20)}</button>`;
@@ -324,7 +331,7 @@ function cardHTML(k, { showDate = false } = {}) {
       <span class="card-time">${icon('clock', 14)}${showDate ? esc(dateLabel(k.tanggal)) + ' · ' : ''}${esc(k.jam)}</span>
     </div>
     <p class="card-brief">${esc(k.brief)}</p>
-    <div class="card-foot">${avatar(t)}${plats(k.platform)}<span class="chip">${esc(k.format)}</span>${st === 'late' ? `<span class="chip late">Terlambat</span>` : st === 'susulan' ? `<span class="chip sus">Susulan</span>` : ''}</div>
+    <div class="card-foot">${avatars(k)}${plats(k.platform)}<span class="chip">${esc(k.format)}</span>${st === 'late' ? `<span class="chip late">Terlambat</span>` : st === 'susulan' ? `<span class="chip sus">Susulan</span>` : ''}</div>
     ${check}
   </div>`;
 }
@@ -418,7 +425,7 @@ function dayListHTML() {
       <button class="tl-card" style="background:${esc(c.warna)}" data-open="${esc(k.id)}">
         <div class="t">${icon(c.ikon, 20)}<span>${esc(k.judul)}</span></div>
         <div class="b">${esc(k.brief)}</div>
-        <div class="f">${avatar(timOf(k.pj_id))}${plats(k.platform)}${st === 'done' || st === 'late' || st === 'susulan' ? `<span class="chip ${cls}">${st === 'done' ? icon('check', 14) : ''}${lbl}</span>` : `<span class="chip">${esc(k.format)}</span>`}</div>
+        <div class="f">${avatars(k)}${plats(k.platform)}${st === 'done' || st === 'late' || st === 'susulan' ? `<span class="chip ${cls}">${st === 'done' ? icon('check', 14) : ''}${lbl}</span>` : `<span class="chip">${esc(k.format)}</span>`}</div>
       </button></div>`;
   }).join('')}</div>` : emptyBox('calendar', 'Belum ada konten', d > max ? 'Tanggal ini di luar rentang perencanaan (± 2 bulan).' : 'Tidak ada jadwal di tanggal ini.');
   return `<div class="day-head"><h3>${esc(fmtDate(d, 'long'))}</h3>${addBtn}</div>${body}`;
@@ -471,7 +478,7 @@ function computeStats() {
     ks.forEach(k => [].concat(keyFn(k)).forEach(x => { m[x] = m[x] || { total: 0, done: 0 }; m[x].total++; if (k.terlaksana) m[x].done++; }));
     return Object.entries(m).map(([key, v]) => ({ key, ...v, pct: v.total ? Math.round(v.done / v.total * 100) : 0 }));
   };
-  const pj = agg(k => k.pj_id, S.data.tim.filter(t => t.aktif).map(t => t.id))
+  const pj = agg(k => pjIds(k), S.data.tim.filter(t => t.aktif).map(t => t.id))
     .sort((a, b) => b.pct - a.pct || b.done - a.done || b.total - a.total || timOf(a.key).nama.localeCompare(timOf(b.key).nama));
   const kat = agg(k => k.kategori, []).sort((a, b) => b.total - a.total);
   const pl = agg(k => k.platform, APP_CONST.PLATFORMS.map(p => p.key));
@@ -517,7 +524,7 @@ async function exportExcel(btn) {
     const rekap = pj.map((r, i) => ({ No: i + 1, 'Penanggung Jawab': timOf(r.key).nama, 'Total Konten': r.total, Terlaksana: r.done, Belum: r.total - r.done, 'Persentase (%)': r.pct }));
     const daftar = sortKonten(ks.slice()).map((k, i) => ({
       No: i + 1, Tanggal: k.tanggal, Jam: k.jam, Judul: k.judul, Kategori: k.kategori, Format: k.format, Platform: k.platform.join(', '),
-      'Penanggung Jawab': timOf(k.pj_id).nama, Status: STATUS_LBL[statusOf(k)][0], 'Link IG': k.link_ig || '', 'Link TikTok': k.link_tiktok || '',
+      'Penanggung Jawab': pjNames(k), Status: STATUS_LBL[statusOf(k)][0], 'Link IG': k.link_ig || '', 'Link TikTok': k.link_tiktok || '',
       'Link YouTube': k.link_youtube || '', Brief: k.brief
     }));
     const wb = XLSX.utils.book_new();
@@ -753,9 +760,9 @@ function viewDetail(id) {
   const k = S.data.konten.find(x => x.id === id);
   if (!k) return `<div class="layer-head"><button class="icon-btn" data-act="back" aria-label="Kembali">${icon('left')}</button><div class="ttl">Detail</div></div>
     <div class="layer-body">${emptyBox('inbox', 'Konten tidak ditemukan', 'Mungkin sudah dihapus.')}</div>`;
-  const c = cat(k.kategori), t = timOf(k.pj_id), st = statusOf(k), [lbl, cls] = STATUS_LBL[st];
+  const c = cat(k.kategori), pjs = pjIds(k).map(timOf), st = statusOf(k), [lbl, cls] = STATUS_LBL[st];
   const hasil = APP_CONST.PLATFORMS.filter(p => p.field && k[p.field]).map(p => linkItem(k[p.field], 'Hasil ' + p.label, p.icon)).join('');
-  const waText = `*${k.judul}*\n${fmtDate(k.tanggal, 'long')} · ${k.jam} WIB\nPJ: ${t.nama}\nPlatform: ${k.platform.join(', ')}\n\n${k.brief}${k.link_referensi.length ? '\n\nReferensi:\n' + k.link_referensi.join('\n') : ''}`;
+  const waText = `*${k.judul}*\n${fmtDate(k.tanggal, 'long')} · ${k.jam} WIB\nPJ: ${pjs.map(t => t.nama).join(', ')}\nPlatform: ${k.platform.join(', ')}\n\n${k.brief}${k.link_referensi.length ? '\n\nReferensi:\n' + k.link_referensi.join('\n') : ''}`;
   return `<div class="layer-head"><button class="icon-btn" data-act="back" aria-label="Kembali">${icon('left')}</button><div class="ttl">Detail Konten</div>
       <button class="icon-btn edit-only" data-go="form/${esc(k.id)}" aria-label="Ubah">${icon('edit')}</button>
       <button class="icon-btn danger edit-only" data-act="delete" data-id="${esc(k.id)}" aria-label="Hapus">${icon('trash')}</button></div>
@@ -772,7 +779,8 @@ function viewDetail(id) {
         <div class="meta"><div class="k">${icon('image')}Format</div><div class="v">${esc(k.format)}</div></div>
         <div class="meta"><div class="k">${icon('layers')}Platform</div><div class="v" style="margin-top:6px">${plats(k.platform)}</div></div>
       </div>
-      <div class="box" style="display:flex;align-items:center;gap:12px">${avatar(t, 'lg')}<div><div class="muted small" style="font-weight:600">Penanggung jawab</div><div style="font-weight:700">${esc(t.nama)}</div></div></div>
+      <section class="box"><div class="box-h"><span class="l">${icon(pjs.length > 1 ? 'users' : 'user', 20)} Penanggung Jawab${pjs.length > 1 ? ` <span class="count soft">${pjs.length}</span>` : ''}</span>${pjs.length > 1 ? '<span class="chip">Kerja bareng</span>' : ''}</div>
+        <div class="pj-list">${pjs.map(t => `<div class="pj-item">${avatar(t)}<span>${esc(t.nama)}</span></div>`).join('') || '<p class="muted small" style="margin:0">Belum ditentukan.</p>'}</div></section>
       <section class="box"><div class="box-h"><span class="l">${icon('file', 20)} Brief</span><button class="btn soft sm" data-act="copy-brief" data-id="${esc(k.id)}">${icon('copy', 16)} Salin</button></div>
         <p class="brief">${esc(k.brief)}</p></section>
       <section class="box"><div class="box-h"><span class="l">${icon('link', 20)} Link Referensi</span></div>
@@ -804,7 +812,7 @@ function viewForm(route) {
   const isNew = !!k._new;
   const max = addDays(todayStr(), Number(S.data.settings.rentangPerencanaan || 62));
   const kats = S.data.kategori.filter(c => c.aktif || c.nama === k.kategori);
-  const tim = S.data.tim.filter(t => t.aktif || t.id === k.pj_id);
+  const tim = S.data.tim.filter(t => t.aktif || pjIds(k).includes(t.id));
   return `<div class="layer-head"><button class="icon-btn" data-act="back" aria-label="Tutup">${icon('x')}</button><div class="ttl">${isNew ? 'Konten Baru' : 'Ubah Konten'}</div>
       <button class="btn primary sm" data-act="save-form" style="min-width:92px">Simpan</button></div>
     <form class="layer-body" id="kForm" novalidate autocomplete="off">
@@ -821,8 +829,8 @@ function viewForm(route) {
         <div class="chips">${kats.map(c => `<button type="button" class="opt-chip" data-pick="kategori" data-v="${esc(c.nama)}" aria-pressed="${k.kategori === c.nama}">${icon(c.ikon)}${esc(c.nama)}</button>`).join('')}</div></div>
       <div class="field" data-f="format"><div class="label">Format konten</div>
         <div class="chips">${APP_CONST.FORMATS.map(f => `<button type="button" class="opt-chip" data-pick="format" data-v="${esc(f)}" aria-pressed="${k.format === f}">${esc(f)}</button>`).join('')}</div></div>
-      <div class="field" data-f="pj_id"><div class="label">Penanggung jawab</div>
-        <div class="people">${tim.map(t => `<button type="button" class="person" data-pick="pj_id" data-v="${esc(t.id)}" aria-pressed="${k.pj_id === t.id}">${avatar(t)}<span>${esc(firstName(t.nama))}</span></button>`).join('')}</div></div>
+      <div class="field" data-f="pj_id"><div class="label">Penanggung jawab <span class="opt">bisa lebih dari satu (kerja bareng)</span></div>
+        <div class="people">${tim.map(t => `<button type="button" class="person" data-pick="pj_id" data-v="${esc(t.id)}" aria-pressed="${pjIds(k).includes(t.id)}">${avatar(t)}<span>${esc(firstName(t.nama))}</span></button>`).join('')}</div></div>
       <div class="field" data-f="brief"><label class="label" for="fBrief">Brief <span class="opt" id="briefCount">${k.brief.length}/2000</span></label>
         <textarea class="textarea" id="fBrief" maxlength="2000" placeholder="Arahan konten: pesan utama, gaya visual, teks yang wajib ada, durasi video, dll.">${esc(k.brief)}</textarea></div>
       <div class="field" data-f="link_referensi"><div class="label">Link referensi <span class="opt">opsional</span></div>
@@ -908,7 +916,7 @@ function searchResults() {
   const f = S.filters, q = f.q.toLowerCase();
   const r = S.data.konten.filter(k => {
     if (q && !(k.judul + ' ' + k.brief).toLowerCase().includes(q)) return false;
-    if (f.pj && k.pj_id !== f.pj) return false;
+    if (f.pj && !pjIds(k).includes(f.pj)) return false;
     if (f.kategori && k.kategori !== f.kategori) return false;
     if (f.platform && !k.platform.includes(f.platform)) return false;
     if (f.format && k.format !== f.format) return false;
@@ -1045,6 +1053,10 @@ document.addEventListener('click', e => {
     const f = pick.dataset.pick, v = pick.dataset.v;
     if (f === 'platform') {
       const arr = S.form.platform; const i = arr.indexOf(v); i >= 0 ? arr.splice(i, 1) : arr.push(v);
+      pick.setAttribute('aria-pressed', arr.includes(v));
+    } else if (f === 'pj_id') {
+      const arr = pjIds(S.form); const i = arr.indexOf(v); i >= 0 ? arr.splice(i, 1) : arr.push(v);
+      S.form.pj_id = arr.join(',');
       pick.setAttribute('aria-pressed', arr.includes(v));
     } else {
       S.form[f] = v;

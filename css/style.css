@@ -454,3 +454,11 @@ img { max-width: 100%; display: block; }
 
 .count.warn { background: var(--accent-soft); color: var(--accent-text); }
 .check-btn:not(.on):hover { border-color: var(--primary); color: var(--primary); }
+
+/* ---------- Penanggung jawab ganda ---------- */
+.avs { display: inline-flex; align-items: center; }
+.avs .avatar + .avatar { margin-left: -9px; }
+.avatar.more { background: #E4EBE6; color: var(--muted); }
+.pj-list { display: flex; flex-direction: column; gap: 10px; }
+.pj-item { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14.5px; }
+.pj-item .avatar { width: 36px; height: 36px; font-size: 13px; }
