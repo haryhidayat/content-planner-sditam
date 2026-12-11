@@ -105,7 +105,7 @@ Buka spreadsheet **🗃️ Database**, lalu sheet **Konten**. Kolom yang boleh d
 
 - Perubahan muncul di aplikasi **paling lambat ± 1 menit** (tekan *Muat Ulang* di Pengaturan atau buka ulang aplikasi).
 - **Konten terlewat agar tidak terlambat:** pindahkan **tanggal (C)** ke hari ini atau ke depan. Statusnya otomatis kembali normal, dan **pengingat email H-1 akan dikirim lagi** untuk tanggal baru.
-- **Konten sudah tayang tapi lupa dicentang:** isi **L = `TRUE`** dan **M = tanggal tayang sebenarnya**. Tempel juga link hasilnya di kolom **N/O/P** (IG/TikTok/YouTube).
+- **Konten sudah tayang tapi lupa dicentang:** isi **L = `TRUE`** dan **M = tanggal tayang sebenarnya**. Link hasil (opsional) ditempel di kolom **T · link_hasil**.
 - **Jadikan "Susulan" (bukan terlambat):** isi **R · dibuat_pada** dengan waktu **setelah** jadwal tayang.
 - Jangan mengubah kolom **A · id**.
 - Mengubah lewat aplikasi (tombol ✏️ di detail konten) tetap cara paling aman.
@@ -116,8 +116,8 @@ Buka spreadsheet **🗃️ Database**, lalu sheet **Konten**. Kolom yang boleh d
 |---|---|
 | Buka link di HP | Muncul Beranda, **tanpa** banner "Mode Demo" |
 | Tambah konten | Baris baru muncul di sheet **Konten** |
-| Centang konten IG tanpa link | Ditolak: "Isi minimal satu link hasil" |
-| Centang konten khusus WA | Bisa tanpa link |
+| Centang terlaksana tanpa link | Bisa (link hasil opsional) |
+| Isi link hasil dengan teks biasa | Ditolak: "Link harus diawali https://" |
 | Buka link `?mode=view` | Tidak ada tombol +, ceklis, edit, hapus, maupun Pengaturan |
 | Statistik → Excel | File `.xlsx` terunduh |
 | F12 → Console | Tidak ada error CORS |

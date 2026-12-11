@@ -47,6 +47,8 @@ function avatars(k, max = 3) {
   const ids = pjIds(k), more = ids.length - max;
   return `<span class="avs" title="${esc(pjNames(k))}">${ids.slice(0, max).map(id => avatar(timOf(id))).join('')}${more > 0 ? `<span class="avatar more">+${more}</span>` : ''}</span>`;
 }
+/** Link hasil konten (kolom baru link_hasil; fallback ke link lama per platform) */
+function hasilUrl(k) { return k.link_hasil || k.link_ig || k.link_tiktok || k.link_youtube || ''; }
 function avatar(t, cls = '') { return `<span class="avatar ${cls}" style="background:${esc(t.warna)}" title="${esc(t.nama)}">${esc(initials(t.nama))}</span>`; }
 function plats(arr) {
   return `<span class="plats">${(arr || []).map(p => { const P = APP_CONST.PLATFORMS.find(x => x.key === p); return P ? `<span class="plat ${P.key}" title="${P.label}">${icon(P.icon)}</span>` : ''; }).join('')}</span>`;
@@ -196,6 +198,7 @@ function renderLayer(route, keepScroll = false) {
 /* ---------------- SHEET (bottom sheet) ---------------- */
 function openSheet(html, onMount) {
   const sh = $('#sheet'), sc = $('#scrim');
+  $('#toast').classList.remove('show');            // jangan menutupi isi lembar
   sh.innerHTML = '<div class="grab"></div>' + html;
   sh.hidden = false; sc.hidden = false;
   if (!S.sheetOpen) history.pushState({ sheet: 1 }, '');
@@ -330,7 +333,7 @@ function cardHTML(k, { showDate = false } = {}) {
       <span class="card-title">${esc(k.judul)}</span>
       <span class="card-time">${icon('clock', 14)}${showDate ? esc(dateLabel(k.tanggal)) + ' · ' : ''}${esc(k.jam)}</span>
     </div>
-    <p class="card-brief">${esc(k.brief)}</p>
+    ${k.brief ? `<p class="card-brief">${esc(k.brief)}</p>` : '<div class="card-gap"></div>'}
     <div class="card-foot">${avatars(k)}${plats(k.platform)}<span class="chip">${esc(k.format)}</span>${st === 'late' ? `<span class="chip late">Terlambat</span>` : st === 'susulan' ? `<span class="chip sus">Susulan</span>` : ''}</div>
     ${check}
   </div>`;
@@ -424,7 +427,7 @@ function dayListHTML() {
     return `<div class="tl-row"><div class="tl-time">${esc(k.jam)}</div>
       <button class="tl-card" style="background:${esc(c.warna)}" data-open="${esc(k.id)}">
         <div class="t">${icon(c.ikon, 20)}<span>${esc(k.judul)}</span></div>
-        <div class="b">${esc(k.brief)}</div>
+        ${k.brief ? `<div class="b">${esc(k.brief)}</div>` : '<div style="height:10px"></div>'}
         <div class="f">${avatars(k)}${plats(k.platform)}${st === 'done' || st === 'late' || st === 'susulan' ? `<span class="chip ${cls}">${st === 'done' ? icon('check', 14) : ''}${lbl}</span>` : `<span class="chip">${esc(k.format)}</span>`}</div>
       </button></div>`;
   }).join('')}</div>` : emptyBox('calendar', 'Belum ada konten', d > max ? 'Tanggal ini di luar rentang perencanaan (± 2 bulan).' : 'Tidak ada jadwal di tanggal ini.');
@@ -524,8 +527,7 @@ async function exportExcel(btn) {
     const rekap = pj.map((r, i) => ({ No: i + 1, 'Penanggung Jawab': timOf(r.key).nama, 'Total Konten': r.total, Terlaksana: r.done, Belum: r.total - r.done, 'Persentase (%)': r.pct }));
     const daftar = sortKonten(ks.slice()).map((k, i) => ({
       No: i + 1, Tanggal: k.tanggal, Jam: k.jam, Judul: k.judul, Kategori: k.kategori, Format: k.format, Platform: k.platform.join(', '),
-      'Penanggung Jawab': pjNames(k), Status: STATUS_LBL[statusOf(k)][0], 'Link IG': k.link_ig || '', 'Link TikTok': k.link_tiktok || '',
-      'Link YouTube': k.link_youtube || '', Brief: k.brief
+      'Penanggung Jawab': pjNames(k), Status: STATUS_LBL[statusOf(k)][0], 'Link Hasil': hasilUrl(k), Brief: k.brief || ''
     }));
     const wb = XLSX.utils.book_new();
     const ws1 = XLSX.utils.json_to_sheet(rekap); ws1['!cols'] = [{ wch: 5 }, { wch: 32 }, { wch: 13 }, { wch: 12 }, { wch: 8 }, { wch: 15 }];
@@ -761,8 +763,9 @@ function viewDetail(id) {
   if (!k) return `<div class="layer-head"><button class="icon-btn" data-act="back" aria-label="Kembali">${icon('left')}</button><div class="ttl">Detail</div></div>
     <div class="layer-body">${emptyBox('inbox', 'Konten tidak ditemukan', 'Mungkin sudah dihapus.')}</div>`;
   const c = cat(k.kategori), pjs = pjIds(k).map(timOf), st = statusOf(k), [lbl, cls] = STATUS_LBL[st];
-  const hasil = APP_CONST.PLATFORMS.filter(p => p.field && k[p.field]).map(p => linkItem(k[p.field], 'Hasil ' + p.label, p.icon)).join('');
-  const waText = `*${k.judul}*\n${fmtDate(k.tanggal, 'long')} · ${k.jam} WIB\nPJ: ${pjs.map(t => t.nama).join(', ')}\nPlatform: ${k.platform.join(', ')}\n\n${k.brief}${k.link_referensi.length ? '\n\nReferensi:\n' + k.link_referensi.join('\n') : ''}`;
+  const lama = APP_CONST.PLATFORMS.filter(p => p.field && k[p.field] && k[p.field] !== k.link_hasil).map(p => linkItem(k[p.field], 'Hasil ' + p.label, p.icon)).join('');
+  const hasil = (k.link_hasil ? linkItem(k.link_hasil, 'Link hasil', 'external') : '') + lama;
+  const waText = `*${k.judul}*\n${fmtDate(k.tanggal, 'long')} · ${k.jam} WIB\nPJ: ${pjs.map(t => t.nama).join(', ')}\nPlatform: ${k.platform.join(', ')}${k.brief ? '\n\n' + k.brief : ''}${k.link_referensi.length ? '\n\nReferensi:\n' + k.link_referensi.join('\n') : ''}`;
   return `<div class="layer-head"><button class="icon-btn" data-act="back" aria-label="Kembali">${icon('left')}</button><div class="ttl">Detail Konten</div>
       <button class="icon-btn edit-only" data-go="form/${esc(k.id)}" aria-label="Ubah">${icon('edit')}</button>
       <button class="icon-btn danger edit-only" data-act="delete" data-id="${esc(k.id)}" aria-label="Hapus">${icon('trash')}</button></div>
@@ -781,13 +784,13 @@ function viewDetail(id) {
       </div>
       <section class="box"><div class="box-h"><span class="l">${icon(pjs.length > 1 ? 'users' : 'user', 20)} Penanggung Jawab${pjs.length > 1 ? ` <span class="count soft">${pjs.length}</span>` : ''}</span>${pjs.length > 1 ? '<span class="chip">Kerja bareng</span>' : ''}</div>
         <div class="pj-list">${pjs.map(t => `<div class="pj-item">${avatar(t)}<span>${esc(t.nama)}</span></div>`).join('') || '<p class="muted small" style="margin:0">Belum ditentukan.</p>'}</div></section>
-      <section class="box"><div class="box-h"><span class="l">${icon('file', 20)} Brief</span><button class="btn soft sm" data-act="copy-brief" data-id="${esc(k.id)}">${icon('copy', 16)} Salin</button></div>
-        <p class="brief">${esc(k.brief)}</p></section>
+      <section class="box"><div class="box-h"><span class="l">${icon('file', 20)} Brief</span>${k.brief ? `<button class="btn soft sm" data-act="copy-brief" data-id="${esc(k.id)}">${icon('copy', 16)} Salin</button>` : ''}</div>
+        ${k.brief ? `<p class="brief">${esc(k.brief)}</p>` : '<p class="muted small" style="margin:0">Tidak ada brief.</p>'}</section>
       <section class="box"><div class="box-h"><span class="l">${icon('link', 20)} Link Referensi</span></div>
         ${k.link_referensi.length ? k.link_referensi.map((u, i) => linkItem(u, 'Referensi ' + (i + 1))).join('') : '<p class="muted small" style="margin:0">Tidak ada link referensi.</p>'}
         ${k.link_bahan ? linkItem(k.link_bahan, 'Link bahan (Drive/Canva)', 'folder') : ''}</section>
       <section class="box"><div class="box-h"><span class="l">${icon('check', 20)} Hasil Konten</span></div>
-        ${hasil || `<p class="muted small" style="margin:0">${k.terlaksana ? 'Konten WhatsApp — tanpa link hasil.' : 'Belum ada link hasil. Tandai terlaksana untuk menambahkan.'}</p>`}</section>
+        ${hasil || `<p class="muted small" style="margin:0">${k.terlaksana ? 'Terlaksana tanpa link hasil.' : 'Belum ada link hasil. Tandai terlaksana untuk menambahkan.'}</p>`}</section>
     </div>
     <div class="layer-foot" style="display:flex;gap:10px">
       <a class="btn ghost" style="flex:none;width:52px;padding:0" href="https://wa.me/?text=${encodeURIComponent(waText)}" target="_blank" rel="noopener" aria-label="Bagikan brief ke WhatsApp">${icon('wa')}</a>
@@ -829,9 +832,9 @@ function viewForm(route) {
         <div class="chips">${kats.map(c => `<button type="button" class="opt-chip" data-pick="kategori" data-v="${esc(c.nama)}" aria-pressed="${k.kategori === c.nama}">${icon(c.ikon)}${esc(c.nama)}</button>`).join('')}</div></div>
       <div class="field" data-f="format"><div class="label">Format konten</div>
         <div class="chips">${APP_CONST.FORMATS.map(f => `<button type="button" class="opt-chip" data-pick="format" data-v="${esc(f)}" aria-pressed="${k.format === f}">${esc(f)}</button>`).join('')}</div></div>
-      <div class="field" data-f="pj_id"><div class="label">Penanggung jawab <span class="opt">bisa lebih dari satu (kerja bareng)</span></div>
-        <div class="people">${tim.map(t => `<button type="button" class="person" data-pick="pj_id" data-v="${esc(t.id)}" aria-pressed="${pjIds(k).includes(t.id)}">${avatar(t)}<span>${esc(firstName(t.nama))}</span></button>`).join('')}</div></div>
-      <div class="field" data-f="brief"><label class="label" for="fBrief">Brief <span class="opt" id="briefCount">${k.brief.length}/2000</span></label>
+      <div class="field" data-f="pj_id"><div class="label">Penanggung jawab <span class="opt">centang satu atau lebih</span></div>
+        <div class="pj-check" role="group" aria-label="Penanggung jawab">${tim.map(t => `<button type="button" class="pj-row" role="checkbox" data-pick="pj_id" data-v="${esc(t.id)}" aria-pressed="${pjIds(k).includes(t.id)}" aria-checked="${pjIds(k).includes(t.id)}">${avatar(t)}<span class="nm">${esc(t.nama)}</span><span class="cb">${icon('check', 16)}</span></button>`).join('')}</div></div>
+      <div class="field" data-f="brief"><label class="label" for="fBrief">Brief <span class="opt">opsional · <span id="briefCount">${k.brief.length}/2000</span></span></label>
         <textarea class="textarea" id="fBrief" maxlength="2000" placeholder="Arahan konten: pesan utama, gaya visual, teks yang wajib ada, durasi video, dll.">${esc(k.brief)}</textarea></div>
       <div class="field" data-f="link_referensi"><div class="label">Link referensi <span class="opt">opsional</span></div>
         <div id="refList">${k.link_referensi.map(refRow).join('')}</div>
@@ -874,7 +877,7 @@ async function saveForm() {
   const idx = S.data.konten.findIndex(x => x.id === k.id);
   const before = idx >= 0 ? clone(S.data.konten[idx]) : null;
   // optimistic
-  const merged = Object.assign({}, before || { terlaksana: false, link_ig: '', link_tiktok: '', link_youtube: '', dibuat_pada: new Date().toISOString() }, payload);
+  const merged = Object.assign({}, before || { terlaksana: false, link_hasil: '', link_ig: '', link_tiktok: '', link_youtube: '', dibuat_pada: new Date().toISOString() }, payload);
   if (idx >= 0) S.data.konten[idx] = merged; else S.data.konten.push(merged);
   saveCache();
   S.calSel = k.tanggal;
@@ -950,13 +953,10 @@ async function toggleDone(id) {
     mutate('setTerlaksana', { id, status: false }, { rollback: () => { Object.assign(k, before); rerenderAll(); } }).catch(() => { });
     return;
   }
-  const fields = APP_CONST.PLATFORMS.filter(p => p.field && k.platform.includes(p.key));
-  const onlyWA = Rules.onlyWA(k.platform);
   openSheet(`<h3>Tandai Terlaksana</h3><p class="lead">${esc(k.judul)}</p>
-    ${onlyWA ? `<div class="box" style="background:var(--primary-softer);box-shadow:none">${icon('wa', 20)} Konten khusus WhatsApp boleh ditandai tanpa link.</div>`
-      : `<p class="small muted" style="margin:-6px 0 14px">Tempel <b>minimal satu</b> link postingan yang sudah tayang.</p>`}
-    ${fields.map(p => `<div class="field" data-lf="${p.field}"><label class="label" for="lf_${p.field}">${icon(p.icon, 18)}&nbsp;Link ${p.label}</label>
-      <input class="input" id="lf_${p.field}" type="url" inputmode="url" placeholder="https://…" value="${esc(k[p.field] || '')}"></div>`).join('')}
+    <div class="field" data-lf="link_hasil"><label class="label" for="lfHasil"><span>${icon('link', 18)}</span>&nbsp;Link hasil <span class="opt" style="margin-left:auto">opsional</span></label>
+      <input class="input" id="lfHasil" type="url" inputmode="url" placeholder="https://instagram.com/p/…" value="${esc(hasilUrl(k))}">
+      <div class="hint">Tempel link postingan (IG / TikTok / YouTube / lainnya) bila ada. Boleh dikosongkan.</div></div>
     <p class="err-msg" id="lfErr"></p>
     <div class="actions"><button class="btn ghost" data-sh="no">Batal</button><button class="btn primary" data-sh="yes">${icon('check', 20)} Terlaksana</button></div>`,
     sh => {
@@ -964,7 +964,7 @@ async function toggleDone(id) {
       sh.addEventListener('click', async e => {
         const b = e.target.closest('[data-sh]'); if (!b) return;
         if (b.dataset.sh === 'no') return closeSheet();
-        const links = {}; fields.forEach(p => links[p.field] = $('#lf_' + p.field, sh).value.trim());
+        const links = { link_hasil: $('#lfHasil', sh).value.trim() };
         $$('[data-lf]', sh).forEach(f => f.classList.remove('err'));
         const v = Rules.validateTerlaksana(k, links);
         if (v) { $('#lfErr', sh).innerHTML = icon('alert') + esc(v.msg); if (v.field) $(`[data-lf="${v.field}"]`, sh)?.classList.add('err'); haptic(); return; }
@@ -1057,7 +1057,7 @@ document.addEventListener('click', e => {
     } else if (f === 'pj_id') {
       const arr = pjIds(S.form); const i = arr.indexOf(v); i >= 0 ? arr.splice(i, 1) : arr.push(v);
       S.form.pj_id = arr.join(',');
-      pick.setAttribute('aria-pressed', arr.includes(v));
+      pick.setAttribute('aria-pressed', arr.includes(v)); pick.setAttribute('aria-checked', arr.includes(v));
     } else {
       S.form[f] = v;
       $$(`[data-pick="${f}"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));

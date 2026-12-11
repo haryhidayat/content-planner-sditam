@@ -8,10 +8,11 @@ Aplikasi web untuk merencanakan, menugaskan, dan memantau konten media sosial se
 - **Cara pasang:** [`PANDUAN-INSTALASI.md`](PANDUAN-INSTALASI.md)
 
 ## Fitur
-- **Beranda:** progres bulan ini, tab Hari Ini / 2 Pekan / Terlambat
+- **Beranda:** progres bulan ini, tab Belum / Sudah / Semua (bulan ini)
 - **Kalender:** strip pekan yang bisa digeser, rencana hingga ± 2 bulan, dan timeline per hari
 - **Form konten:** judul, tanggal & jam, platform, kategori, format, penanggung jawab, brief, link referensi, link bahan
-- **Ceklis terlaksana:** wajib minimal 1 link hasil IG/TikTok/YouTube (konten khusus WA boleh tanpa link)
+- **Ceklis terlaksana:** satu link hasil, opsional
+- **Penanggung jawab:** daftar ceklis, bisa lebih dari satu orang (kerja bareng). Brief juga opsional
 - **Statistik:** grafik batang per penanggung jawab, kategori, dan platform, plus unduh Excel
 - **Pengaturan (PIN):** logo & nama sekolah, tim + email, kategori, pengingat email H-1, ganti PIN, link Kepala Sekolah
 - **Mode Lihat** (`?mode=view`) untuk Kepala Sekolah

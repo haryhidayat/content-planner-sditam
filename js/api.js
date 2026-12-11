@@ -41,24 +41,17 @@ const Rules = {
     if (!k.kategori) e.kategori = 'Pilih kategori';
     if (!k.format) e.format = 'Pilih format';
     if (!String(k.pj_id || '').split(',').filter(Boolean).length) e.pj_id = 'Pilih minimal satu penanggung jawab';
-    if (!String(k.brief || '').trim()) e.brief = 'Brief wajib diisi';
-    else if (k.brief.length > 2000) e.brief = 'Maksimal 2.000 karakter';
+    if (String(k.brief || '').length > 2000) e.brief = 'Maksimal 2.000 karakter';   // brief opsional
     (k.link_referensi || []).forEach(l => { if (l && !Rules.isUrl(l)) e.link_referensi = 'Link harus diawali http:// atau https://'; });
     if (k.link_bahan && !Rules.isUrl(k.link_bahan)) e.link_bahan = 'Link harus diawali http:// atau https://';
     return e;
   },
   onlyWA(platform) { return platform.length === 1 && platform[0] === 'WA'; },
-  /** Validasi centang terlaksana. links = {link_ig, link_tiktok, link_youtube} */
+  /** Validasi centang terlaksana: link hasil OPSIONAL, bila diisi harus berupa link */
   validateTerlaksana(k, links) {
-    for (const f of ['link_ig', 'link_tiktok', 'link_youtube']) {
-      const v = String(links[f] || '').trim();
-      if (!v) continue;
-      if (!Rules.isUrl(v)) return { field: f, msg: 'Link harus diawali https://' };
-      if (!Rules.domainOk(f, v)) return { field: f, msg: 'Link tidak sesuai platformnya' };
-    }
-    if (Rules.onlyWA(k.platform)) return null;
-    const ada = ['link_ig', 'link_tiktok', 'link_youtube'].some(f => String(links[f] || '').trim());
-    return ada ? null : { field: null, msg: 'Isi minimal satu link hasil (IG / TikTok / YouTube)' };
+    const v = String(links.link_hasil || '').trim();
+    if (v && !Rules.isUrl(v)) return { field: 'link_hasil', msg: 'Link harus diawali https://' };
+    return null;
   }
 };
 
@@ -187,7 +180,7 @@ const Demo = (() => {
           const reset = old.tanggal !== data.tanggal || old.jam !== data.jam;
           db.konten[i] = Object.assign({}, old, data, { diubah_pada: now, pengingat_terkirim: reset ? false : old.pengingat_terkirim });
         } else {
-          db.konten.push(Object.assign({ terlaksana: false, tgl_terlaksana: '', link_ig: '', link_tiktok: '', link_youtube: '', pengingat_terkirim: false, dibuat_pada: now }, data, { diubah_pada: now }));
+          db.konten.push(Object.assign({ terlaksana: false, tgl_terlaksana: '', link_hasil: '', link_ig: '', link_tiktok: '', link_youtube: '', pengingat_terkirim: false, dibuat_pada: now }, data, { diubah_pada: now }));
         }
         save(db); return db.konten.find(k => k.id === data.id);
       }

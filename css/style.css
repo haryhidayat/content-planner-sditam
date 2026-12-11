@@ -462,3 +462,22 @@ img { max-width: 100%; display: block; }
 .pj-list { display: flex; flex-direction: column; gap: 10px; }
 .pj-item { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14.5px; }
 .pj-item .avatar { width: 36px; height: 36px; font-size: 13px; }
+
+/* ---------- Ceklis penanggung jawab (daftar ke bawah) ---------- */
+.card-gap { height: 10px; }
+.pj-check { display: flex; flex-direction: column; background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.pj-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px; text-align: left;
+  border-top: 1px solid var(--line); transition: background .15s;
+}
+.pj-row:first-child { border-top: 0; }
+.pj-row:active { background: var(--primary-softer); }
+.pj-row .nm { flex: 1; font-weight: 600; font-size: 15px; }
+.pj-row .cb {
+  width: 26px; height: 26px; border-radius: 8px; border: 2px dashed #B3C2B8; color: #B3C2B8; display: grid; place-items: center; flex: none;
+  transition: background .2s, border-color .2s, color .2s;
+}
+.pj-row[aria-pressed="true"] { background: var(--primary-softer); }
+.pj-row[aria-pressed="true"] .nm { color: var(--primary-strong); }
+.pj-row[aria-pressed="true"] .cb { border: 2px solid var(--primary); background: var(--primary); color: #fff; }
+.field.err .pj-check { border-color: var(--danger); }

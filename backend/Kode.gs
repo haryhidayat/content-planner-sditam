@@ -26,7 +26,8 @@ const CONFIG = {
 
 const HEADERS = {
   Konten: ['id', 'judul', 'tanggal', 'jam', 'platform', 'kategori', 'format', 'pj_id', 'brief', 'link_referensi', 'link_bahan',
-    'terlaksana', 'tgl_terlaksana', 'link_ig', 'link_tiktok', 'link_youtube', 'pengingat_terkirim', 'dibuat_pada', 'diubah_pada'],
+    'terlaksana', 'tgl_terlaksana', 'link_ig', 'link_tiktok', 'link_youtube', 'pengingat_terkirim', 'dibuat_pada', 'diubah_pada',
+    'link_hasil'],   // kolom T: satu link hasil (opsional) — ditambahkan otomatis ke sheet lama
   Tim: ['id', 'nama', 'email', 'warna', 'aktif'],
   Kategori: ['nama', 'warna', 'ikon', 'aktif'],
   Pengaturan: ['key', 'value', 'keterangan'],
@@ -149,6 +150,7 @@ function rowToKonten_(k) {
     link_referensi: String(k.link_referensi || '').split(/\n+/).map(s => s.trim()).filter(Boolean),
     link_bahan: k.link_bahan, terlaksana: isTrue_(k.terlaksana), tgl_terlaksana: normWaktu_(k.tgl_terlaksana),
     link_ig: k.link_ig, link_tiktok: k.link_tiktok, link_youtube: k.link_youtube,
+    link_hasil: k.link_hasil || '',
     pengingat_terkirim: isTrue_(k.pengingat_terkirim) || /^\d{4}-\d{2}-\d{2}$/.test(String(k.pengingat_terkirim || '').trim()), dibuat_pada: k.dibuat_pada, diubah_pada: k.diubah_pada
   };
 }
@@ -189,7 +191,6 @@ function saveKonten_(d) {
   if (!k.platform.length) throw new Error('Pilih minimal satu platform');
   if (!k.kategori) throw new Error('Pilih kategori');
   if (FORMATS.indexOf(k.format) < 0) throw new Error('Format tidak valid');
-  if (!k.brief) throw new Error('Brief wajib diisi');
   if (!k.pj_id) throw new Error('Pilih minimal satu penanggung jawab');
   const timIds = readTable_(CONFIG.SHEET.tim).map(t => t.id);
   k.pj_id.split(',').forEach(id => { if (timIds.indexOf(id) < 0) throw new Error('Penanggung jawab tidak ditemukan: ' + id); });
@@ -208,7 +209,7 @@ function saveKonten_(d) {
       sh.getRange(r, 1, 1, HEADERS.Konten.length).setValues([kontenToRow_(out)]);
       log_('EDIT', k.id, k.judul);
     } else {
-      out = Object.assign({ terlaksana: false, tgl_terlaksana: '', link_ig: '', link_tiktok: '', link_youtube: '', pengingat_terkirim: false, dibuat_pada: now }, k, { diubah_pada: now });
+      out = Object.assign({ terlaksana: false, tgl_terlaksana: '', link_hasil: '', link_ig: '', link_tiktok: '', link_youtube: '', pengingat_terkirim: false, dibuat_pada: now }, k, { diubah_pada: now });
       sh.appendRow(kontenToRow_(out));
       log_('TAMBAH', k.id, k.judul);
     }
@@ -226,16 +227,15 @@ function setTerlaksana_(d) {
     const now = new Date().toISOString();
     if (d.status) {
       const links = d.links || {};
-      Object.keys(LINK_FIELDS).forEach(f => {
+      const lh = String(links.link_hasil || '').trim();          // satu link hasil, opsional
+      if (lh) { if (!isUrl_(lh)) throw new Error('Link hasil harus diawali https://'); k.link_hasil = lh; }
+      Object.keys(LINK_FIELDS).forEach(f => {                    // kompatibel dengan versi lama
         const v = String(links[f] || '').trim();
         if (!v) return;
         if (!isUrl_(v)) throw new Error('Link harus diawali https://');
         if (!LINK_FIELDS[f].test(v)) throw new Error('Link tidak sesuai platformnya');
         k[f] = v;
       });
-      const onlyWA = k.platform.length === 1 && k.platform[0] === 'WA';
-      const ada = Object.keys(LINK_FIELDS).some(f => String(k[f] || '').trim());
-      if (!onlyWA && !ada) throw new Error('Isi minimal satu link hasil (IG / TikTok / YouTube)');
       k.terlaksana = true; k.tgl_terlaksana = now;
       log_('CENTANG', k.id, k.judul);
     } else {
@@ -449,11 +449,11 @@ function emailHtml_(k, nama, semuaPj) {
       <tr><td style="padding:6px 0;color:#5F6F67">Platform</td><td>${e((k.platform || []).join(', '))}</td></tr>
       <tr><td style="padding:6px 0;color:#5F6F67">Kategori</td><td>${e(k.kategori)}</td></tr>
       <tr><td style="padding:6px 0;color:#5F6F67">Format</td><td>${e(k.format)}</td></tr></table>
-    <div style="background:#F5F8F4;border-radius:12px;padding:14px;white-space:pre-wrap;font-size:14px"><b>Brief:</b><br>${e(k.brief)}</div>
+    ${k.brief ? `<div style="background:#F5F8F4;border-radius:12px;padding:14px;white-space:pre-wrap;font-size:14px"><b>Brief:</b><br>${e(k.brief)}</div>` : ''}
     ${links ? `<p style="font-size:14px"><b>Referensi:</b></p><ul style="font-size:14px">${links}</ul>` : ''}
     ${k.link_bahan ? `<p style="font-size:14px"><b>Bahan:</b> <a href="${e(k.link_bahan)}">${e(k.link_bahan)}</a></p>` : ''}
     ${url ? `<p style="text-align:center;margin:24px 0"><a href="${e(url)}" style="background:#2F7D57;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:bold">Buka Aplikasi</a></p>` : ''}
-    <p style="font-size:12px;color:#5F6F67;text-align:center">Jangan lupa centang "Terlaksana" dan tempel link postingannya setelah tayang. Jazakumullah khairan.</p></div>`;
+    <p style="font-size:12px;color:#5F6F67;text-align:center">Jangan lupa centang "Terlaksana" setelah tayang (link postingan boleh ditempel). Jazakumullah khairan.</p></div>`;
 }
 
 function pasangTrigger_(jam) {
@@ -483,12 +483,19 @@ function buildResponse(data) {
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
 }
 
-let _ss = null;
+let _ss = null, _kontenOk = false;
 function getSheet(name) {
   if (!CONFIG.SPREADSHEET_ID) throw new Error('Setup belum dijalankan. Jalankan setupAppEnvironment() dulu.');
   _ss = _ss || SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
   const sh = _ss.getSheetByName(name);
   if (!sh) throw new Error('Sheet "' + name + '" tidak ditemukan');
+  if (name === CONFIG.SHEET.konten && !_kontenOk) {           // migrasi otomatis: tambah kolom baru bila belum ada
+    _kontenOk = true;
+    if (sh.getLastColumn() < HEADERS.Konten.length) {
+      sh.getRange(1, 1, 1, HEADERS.Konten.length).setValues([HEADERS.Konten]);
+      sh.getRange(1, HEADERS.Konten.length, sh.getMaxRows(), 1).setNumberFormat('@');
+    }
+  }
   return sh;
 }
 
