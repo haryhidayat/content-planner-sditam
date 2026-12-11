@@ -527,7 +527,7 @@ async function exportExcel(btn) {
     const rekap = pj.map((r, i) => ({ No: i + 1, 'Penanggung Jawab': timOf(r.key).nama, 'Total Konten': r.total, Terlaksana: r.done, Belum: r.total - r.done, 'Persentase (%)': r.pct }));
     const daftar = sortKonten(ks.slice()).map((k, i) => ({
       No: i + 1, Tanggal: k.tanggal, Jam: k.jam, Judul: k.judul, Kategori: k.kategori, Format: k.format, Platform: k.platform.join(', '),
-      'Penanggung Jawab': pjNames(k), Status: STATUS_LBL[statusOf(k)][0], 'Link Hasil': hasilUrl(k), Brief: k.brief || ''
+      'Penanggung Jawab': pjNames(k), Status: STATUS_LBL[statusOf(k)][0], 'Link Hasil': hasilUrl(k), Keterangan: k.brief || ''
     }));
     const wb = XLSX.utils.book_new();
     const ws1 = XLSX.utils.json_to_sheet(rekap); ws1['!cols'] = [{ wch: 5 }, { wch: 32 }, { wch: 13 }, { wch: 12 }, { wch: 8 }, { wch: 15 }];
@@ -784,8 +784,8 @@ function viewDetail(id) {
       </div>
       <section class="box"><div class="box-h"><span class="l">${icon(pjs.length > 1 ? 'users' : 'user', 20)} Penanggung Jawab${pjs.length > 1 ? ` <span class="count soft">${pjs.length}</span>` : ''}</span>${pjs.length > 1 ? '<span class="chip">Kerja bareng</span>' : ''}</div>
         <div class="pj-list">${pjs.map(t => `<div class="pj-item">${avatar(t)}<span>${esc(t.nama)}</span></div>`).join('') || '<p class="muted small" style="margin:0">Belum ditentukan.</p>'}</div></section>
-      <section class="box"><div class="box-h"><span class="l">${icon('file', 20)} Brief</span>${k.brief ? `<button class="btn soft sm" data-act="copy-brief" data-id="${esc(k.id)}">${icon('copy', 16)} Salin</button>` : ''}</div>
-        ${k.brief ? `<p class="brief">${esc(k.brief)}</p>` : '<p class="muted small" style="margin:0">Tidak ada brief.</p>'}</section>
+      <section class="box"><div class="box-h"><span class="l">${icon('file', 20)} Keterangan</span>${k.brief ? `<button class="btn soft sm" data-act="copy-brief" data-id="${esc(k.id)}">${icon('copy', 16)} Salin</button>` : ''}</div>
+        ${k.brief ? `<p class="brief">${esc(k.brief)}</p>` : '<p class="muted small" style="margin:0">Tidak ada keterangan.</p>'}</section>
       <section class="box"><div class="box-h"><span class="l">${icon('link', 20)} Link Referensi</span></div>
         ${k.link_referensi.length ? k.link_referensi.map((u, i) => linkItem(u, 'Referensi ' + (i + 1))).join('') : '<p class="muted small" style="margin:0">Tidak ada link referensi.</p>'}
         ${k.link_bahan ? linkItem(k.link_bahan, 'Link bahan (Drive/Canva)', 'folder') : ''}</section>
@@ -793,7 +793,7 @@ function viewDetail(id) {
         ${hasil || `<p class="muted small" style="margin:0">${k.terlaksana ? 'Terlaksana tanpa link hasil.' : 'Belum ada link hasil. Tandai terlaksana untuk menambahkan.'}</p>`}</section>
     </div>
     <div class="layer-foot" style="display:flex;gap:10px">
-      <a class="btn ghost" style="flex:none;width:52px;padding:0" href="https://wa.me/?text=${encodeURIComponent(waText)}" target="_blank" rel="noopener" aria-label="Bagikan brief ke WhatsApp">${icon('wa')}</a>
+      <a class="btn ghost" style="flex:none;width:52px;padding:0" href="https://wa.me/?text=${encodeURIComponent(waText)}" target="_blank" rel="noopener" aria-label="Bagikan ke WhatsApp">${icon('wa')}</a>
       ${S.viewOnly ? '' : k.terlaksana
       ? `<button class="btn ghost" style="flex:1" data-check="${esc(k.id)}">${icon('x', 18)} Batalkan Terlaksana</button>`
       : `<button class="btn primary" style="flex:1" data-check="${esc(k.id)}">${icon('check', 20)} Tandai Terlaksana</button>`}
@@ -811,6 +811,8 @@ function viewForm(route) {
   if (!k || (!k.id && id)) k = null;
   if (!k) k = { _new: true, id: uid(), judul: '', tanggal: params.get('d') || todayStr(), jam: '08:00', platform: [], kategori: '', format: '', pj_id: '', brief: '', link_referensi: [''], link_bahan: '' };
   if (!k.link_referensi || !k.link_referensi.length) k.link_referensi = [''];
+  const onRef = k._swRef ?? k.link_referensi.some(Boolean);
+  const onBahan = k._swBahan ?? !!k.link_bahan;
   S.form = k;
   const isNew = !!k._new;
   const max = addDays(todayStr(), Number(S.data.settings.rentangPerencanaan || 62));
@@ -834,13 +836,15 @@ function viewForm(route) {
         <div class="chips">${APP_CONST.FORMATS.map(f => `<button type="button" class="opt-chip" data-pick="format" data-v="${esc(f)}" aria-pressed="${k.format === f}">${esc(f)}</button>`).join('')}</div></div>
       <div class="field" data-f="pj_id"><div class="label">Penanggung jawab <span class="opt">centang satu atau lebih</span></div>
         <div class="pj-check" role="group" aria-label="Penanggung jawab">${tim.map(t => `<button type="button" class="pj-row" role="checkbox" data-pick="pj_id" data-v="${esc(t.id)}" aria-pressed="${pjIds(k).includes(t.id)}" aria-checked="${pjIds(k).includes(t.id)}">${avatar(t)}<span class="nm">${esc(t.nama)}</span><span class="cb">${icon('check', 16)}</span></button>`).join('')}</div></div>
-      <div class="field" data-f="brief"><label class="label" for="fBrief">Brief <span class="opt">opsional · <span id="briefCount">${k.brief.length}/2000</span></span></label>
+      <div class="field" data-f="brief"><label class="label" for="fBrief">Keterangan <span class="opt">opsional · <span id="briefCount">${k.brief.length}/2000</span></span></label>
         <textarea class="textarea" id="fBrief" maxlength="2000" placeholder="Arahan konten: pesan utama, gaya visual, teks yang wajib ada, durasi video, dll.">${esc(k.brief)}</textarea></div>
-      <div class="field" data-f="link_referensi"><div class="label">Link referensi <span class="opt">opsional</span></div>
-        <div id="refList">${k.link_referensi.map(refRow).join('')}</div>
-        <button type="button" class="btn soft sm" data-act="add-ref">${icon('plus', 16)} Tambah link</button></div>
-      <div class="field" data-f="link_bahan"><label class="label" for="fBahan">Link bahan <span class="opt">opsional · Drive / Canva</span></label>
-        <div class="with-ico">${icon('folder')}<input class="input" id="fBahan" type="url" inputmode="url" value="${esc(k.link_bahan)}" placeholder="https://drive.google.com/…"></div></div>
+      <div class="field" data-f="link_referensi"><div class="sw-head"><span class="label" id="lblRef">Link referensi</span>
+          <label class="switch"><input type="checkbox" id="swRef" data-act="sw-sec" data-t="secRef" aria-labelledby="lblRef" ${onRef ? 'checked' : ''}><span></span></label></div>
+        <div class="sw-body" id="secRef" ${onRef ? '' : 'hidden'}><div id="refList">${k.link_referensi.map(refRow).join('')}</div>
+        <button type="button" class="btn soft sm" data-act="add-ref">${icon('plus', 16)} Tambah link</button></div></div>
+      <div class="field" data-f="link_bahan"><div class="sw-head"><span class="label" id="lblBahan">Link bahan <span class="opt">Drive / Canva</span></span>
+          <label class="switch"><input type="checkbox" id="swBahan" data-act="sw-sec" data-t="secBahan" aria-labelledby="lblBahan" ${onBahan ? 'checked' : ''}><span></span></label></div>
+        <div class="sw-body" id="secBahan" ${onBahan ? '' : 'hidden'}><div class="with-ico">${icon('folder')}<input class="input" id="fBahan" type="url" inputmode="url" value="${esc(k.link_bahan)}" placeholder="https://drive.google.com/…"></div></div></div>
       <button type="submit" class="btn primary block" style="margin-top:6px">Simpan Konten</button>
     </form>`;
 }
@@ -854,8 +858,9 @@ function readForm() {
   k.tanggal = $('#fTanggal').value;
   k.jam = $('#fJam').value;
   k.brief = $('#fBrief').value.trim();
-  k.link_referensi = $$('.ref-in').map(i => i.value.trim()).filter(Boolean);
-  k.link_bahan = $('#fBahan').value.trim();
+  k._swRef = $('#swRef').checked; k._swBahan = $('#swBahan').checked;
+  k.link_referensi = k._swRef ? $$('.ref-in').map(i => i.value.trim()).filter(Boolean) : [];
+  k.link_bahan = k._swBahan ? $('#fBahan').value.trim() : '';
   return k;
 }
 function showFormErrors(err) {
@@ -873,7 +878,7 @@ async function saveForm() {
   const err = Rules.validateKonten(k, S.data.settings);
   if (Object.keys(err).length) { showFormErrors(err); haptic(); return; }
   const isNew = !!k._new;
-  const payload = clone(k); delete payload._new;
+  const payload = clone(k); delete payload._new; delete payload._swRef; delete payload._swBahan;
   const idx = S.data.konten.findIndex(x => x.id === k.id);
   const before = idx >= 0 ? clone(S.data.konten[idx]) : null;
   // optimistic
@@ -905,7 +910,7 @@ function viewSearch() {
   const f = S.filters;
   const grp = (key, title, opts) => `<div class="filter-group"><div class="t">${title}</div><div class="chips">${opts.map(([v, l]) => `<button type="button" class="opt-chip" data-filter="${key}" data-v="${esc(v)}" aria-pressed="${f[key] === v}">${l}</button>`).join('')}</div></div>`;
   return `<div class="layer-head"><button class="icon-btn" data-act="back" aria-label="Kembali">${icon('left')}</button>
-      <div class="search-box" style="flex:1">${icon('search', 20)}<input class="input" id="q" type="search" placeholder="Cari judul atau brief…" value="${esc(f.q)}" enterkeyhint="search"></div></div>
+      <div class="search-box" style="flex:1">${icon('search', 20)}<input class="input" id="q" type="search" placeholder="Cari judul atau keterangan…" value="${esc(f.q)}" enterkeyhint="search"></div></div>
     <div class="layer-body">
       ${grp('status', 'Status', [['belum', 'Belum'], ['done', 'Terlaksana'], ['late', 'Terlambat']])}
       ${grp('pj', 'Penanggung jawab', S.data.tim.map(t => [t.id, esc(firstName(t.nama))]))}
@@ -1026,7 +1031,7 @@ const ACTIONS = {
   'test-email': () => testEmailSheet(),
   'change-pin': () => changePinSheet(),
   'copy-view': () => copyText($('#viewUrl').value, 'Link Kepala Sekolah disalin'),
-  'copy-brief': b => { const k = S.data.konten.find(x => x.id === b.dataset.id); if (k) copyText(k.brief, 'Brief disalin'); },
+  'copy-brief': b => { const k = S.data.konten.find(x => x.id === b.dataset.id); if (k) copyText(k.brief, 'Keterangan disalin'); },
   'reset-demo': async () => { if (await confirmSheet({ title: 'Reset data demo?', text: 'Semua data demo di HP ini akan dikembalikan ke contoh awal.', okText: 'Reset', danger: true })) { Demo.reset(); forgetPin(); await refresh(); toast('Data demo direset'); } },
   delete: b => deleteKonten(b.dataset.id),
   'save-form': () => saveForm(),
@@ -1079,6 +1084,13 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'logoFile') { uploadLogo(t.files[0]); t.value = ''; return; }
   const a = t.dataset.act;
+  if (a === 'sw-sec') {
+    const sec = $('#' + t.dataset.t); if (!sec) return;
+    sec.hidden = !t.checked;
+    const f = sec.closest('.field'); f.classList.remove('err'); f.querySelector('.err-msg')?.remove();
+    if (t.checked) { const inp = sec.querySelector('input'); if (inp && !inp.value) inp.focus(); }
+    return;
+  }
   if (a === 'tim-aktif') {
     const list = clone(S.admin ? S.admin.tim : S.data.tim); const m = list.find(x => x.id === t.dataset.id);
     if (m) { m.aktif = t.checked; saveTim(list); }

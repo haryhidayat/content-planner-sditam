@@ -384,7 +384,7 @@ function sendTestEmail_(d, pin) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Format email tidak valid');
   const contoh = {
     judul: 'Contoh: Flyer Juara Lomba Tahfidz', tanggal: addDays_(today_(), 1), jam: '16:00', platform: ['IG', 'WA'],
-    kategori: 'Prestasi Siswa', format: 'Flyer/Gambar', brief: 'Ini adalah email uji dari Konten Planner. Pengingat asli akan berisi brief konten yang sebenarnya.',
+    kategori: 'Prestasi Siswa', format: 'Flyer/Gambar', brief: 'Ini adalah email uji dari Konten Planner. Pengingat asli akan berisi keterangan konten yang sebenarnya.',
     link_referensi: [], link_bahan: ''
   };
   MailApp.sendEmail({ to: email, subject: '[Uji] Pengingat Konten Planner', htmlBody: emailHtml_(contoh, 'Penanggung Jawab'), name: CONFIG.APP_NAME });
@@ -449,7 +449,7 @@ function emailHtml_(k, nama, semuaPj) {
       <tr><td style="padding:6px 0;color:#5F6F67">Platform</td><td>${e((k.platform || []).join(', '))}</td></tr>
       <tr><td style="padding:6px 0;color:#5F6F67">Kategori</td><td>${e(k.kategori)}</td></tr>
       <tr><td style="padding:6px 0;color:#5F6F67">Format</td><td>${e(k.format)}</td></tr></table>
-    ${k.brief ? `<div style="background:#F5F8F4;border-radius:12px;padding:14px;white-space:pre-wrap;font-size:14px"><b>Brief:</b><br>${e(k.brief)}</div>` : ''}
+    ${k.brief ? `<div style="background:#F5F8F4;border-radius:12px;padding:14px;white-space:pre-wrap;font-size:14px"><b>Keterangan:</b><br>${e(k.brief)}</div>` : ''}
     ${links ? `<p style="font-size:14px"><b>Referensi:</b></p><ul style="font-size:14px">${links}</ul>` : ''}
     ${k.link_bahan ? `<p style="font-size:14px"><b>Bahan:</b> <a href="${e(k.link_bahan)}">${e(k.link_bahan)}</a></p>` : ''}
     ${url ? `<p style="text-align:center;margin:24px 0"><a href="${e(url)}" style="background:#2F7D57;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:bold">Buka Aplikasi</a></p>` : ''}

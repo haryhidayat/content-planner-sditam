@@ -481,3 +481,10 @@ img { max-width: 100%; display: block; }
 .pj-row[aria-pressed="true"] .nm { color: var(--primary-strong); }
 .pj-row[aria-pressed="true"] .cb { border: 2px solid var(--primary); background: var(--primary); color: #fff; }
 .field.err .pj-check { border-color: var(--danger); }
+
+/* ---------- Form: bagian ON/OFF ---------- */
+.sw-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+.sw-head .label { margin: 0; }
+.sw-body { margin-top: 10px; animation: viewIn .2s var(--ease); }
+.sw-body[hidden] { display: none; }
+.sw-head .label .opt { margin-left: 6px; font-weight: 500; }

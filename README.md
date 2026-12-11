@@ -10,9 +10,9 @@ Aplikasi web untuk merencanakan, menugaskan, dan memantau konten media sosial se
 ## Fitur
 - **Beranda:** progres bulan ini, tab Belum / Sudah / Semua (bulan ini)
 - **Kalender:** strip pekan yang bisa digeser, rencana hingga ± 2 bulan, dan timeline per hari
-- **Form konten:** judul, tanggal & jam, platform, kategori, format, penanggung jawab, brief, link referensi, link bahan
+- **Form konten:** judul, tanggal & jam, platform, kategori, format, penanggung jawab, keterangan (opsional), link referensi & link bahan (tombol ON/OFF)
 - **Ceklis terlaksana:** satu link hasil, opsional
-- **Penanggung jawab:** daftar ceklis, bisa lebih dari satu orang (kerja bareng). Brief juga opsional
+- **Penanggung jawab:** daftar ceklis, bisa lebih dari satu orang (kerja bareng). Keterangan juga opsional (kolom `brief` di spreadsheet)
 - **Statistik:** grafik batang per penanggung jawab, kategori, dan platform, plus unduh Excel
 - **Pengaturan (PIN):** logo & nama sekolah, tim + email, kategori, pengingat email H-1, ganti PIN, link Kepala Sekolah
 - **Mode Lihat** (`?mode=view`) untuk Kepala Sekolah
